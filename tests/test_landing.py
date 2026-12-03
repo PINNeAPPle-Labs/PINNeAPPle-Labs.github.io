@@ -101,5 +101,27 @@ class LandingTests(unittest.TestCase):
         self.assertIn("studio", build.PAGES)
         self.assertIn("artigos", build.PAGES)
 
+    def test_generated_studio_page_matches_committed_baseline(self):
+        for lang, path in (("pt", "studio/index.html"), ("en", "en/studio/index.html")):
+            with self.subTest(lang=lang):
+                expected = (ROOT / path).read_text(encoding="utf-8")
+                self.assertEqual(build.page_studio(lang), expected,
+                    "Regenerate and review before publishing: build.py and committed HTML differ")
+
+    def test_studio_page_answers_who_it_is_for_and_carries_product_data(self):
+        """The page has to let a visitor rule themselves out, and it has to describe itself
+        as an application (SoftwareApplication), not only as the organisation behind it."""
+        for lang in ("pt", "en"):
+            with self.subTest(lang=lang):
+                html = build.page_studio(lang)
+                self.assertIn('id="para-quem"', html)
+                self.assertIn('class="checks no"', html)
+                self.assertIn('"@type":"SoftwareApplication"', html)
+                self.assertIn('"@type":"BreadcrumbList"', html)
+                self.assertIn('class="jump"', html)
+                # every anchor the index offers has to exist on the page
+                for anchor, _ in build.PRODUCT[lang]["jump"]:
+                    self.assertIn(f'id="{anchor}"', html)
+
 if __name__ == "__main__":
     unittest.main()

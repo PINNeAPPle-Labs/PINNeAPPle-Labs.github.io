@@ -1436,7 +1436,7 @@ STRINGS = {
         "pre_btn": "Quero pré-acesso",
         "pre_note": "O e-mail serve só para o convite do pré-acesso. Sem spam, e dá para sair em um clique.",
         "hero_note": "O primeiro botão abre o WhatsApp com o texto pronto. O segundo mostra o que sai no fim de um estudo.",
-        "prod_note": "O primeiro botão abre o formulário de pré-acesso: três perguntas, e o convite sai em 2027. O segundo abre o WhatsApp com o texto pronto.",
+        "prod_note": "O primeiro botão abre o formulário de pré-acesso: três perguntas, e o convite sai em 2027. O segundo desce para o passo a passo que esta página descreve.",
     },
     "en": {
         "skip": "Skip to content",
@@ -1472,7 +1472,7 @@ STRINGS = {
         "pre_btn": "Get early access",
         "pre_note": "The e-mail is used for the early-access invite only. No spam, and one click to leave.",
         "hero_note": "The first button opens WhatsApp with the message ready. The second shows what comes out of a study.",
-        "prod_note": "The first button opens the early-access form: three questions, and the invite goes out in 2027. The second opens WhatsApp with the message ready.",
+        "prod_note": "The first button opens the early-access form: three questions, and the invite goes out in 2027. The second jumps to the step-by-step this page describes.",
     },
 }
 
@@ -1596,6 +1596,57 @@ def meta(lang: str, page: str) -> dict:
     return META[page][lang]
 
 
+# What a search engine should read about the product, beyond the organisation block
+# every page already carries.
+STUDIO_FEATURES = {
+    "pt": [
+        "Busca do problema escrito em linguagem comum",
+        "Execução das ferramentas da biblioteca aberta, em ambiente isolado",
+        "Conferência da faixa de validade antes de rodar",
+        "Relatório com as verificações, a evidência e o que não foi checado",
+    ],
+    "en": [
+        "Search over the problem written in plain language",
+        "Runs the open library's tools in an isolated environment",
+        "Validity-range check before the run",
+        "Report with the checks, the evidence and what was not checked",
+    ],
+}
+
+
+def structured_data(lang: str, page: str) -> str:
+    """The product describes itself: the application, and where it sits in the site."""
+    if page != "studio":
+        return ""
+    M = META["studio"][lang]
+    here = f"{SITE}/{url(lang, page)}"
+    app = {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "PINNeAPPle Studio",
+        "applicationCategory": "SimulationApplication",
+        "applicationSubCategory": "Engineering simulation, verification and reporting",
+        "operatingSystem": "Web browser",
+        "url": here,
+        "description": M["desc"],
+        "image": f"{SITE}/{M['og']}",
+        "inLanguage": [LANGUAGES[o]["code"] for o in LANGUAGES],
+        "featureList": STUDIO_FEATURES[lang],
+        "publisher": {"@type": "Organization", "name": "PINNeAPPle", "url": f"{SITE}/"},
+    }
+    crumb = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "PINNeAPPle", "item": f"{SITE}/"},
+            {"@type": "ListItem", "position": 2, "name": "PINNeAPPle Studio", "item": here},
+        ],
+    }
+    return "".join(f'<script type="application/ld+json">'
+                   f'{json.dumps(d, ensure_ascii=False, separators=(",", ":"))}</script>\n'
+                   for d in (app, crumb))
+
+
 def head(lang: str, page: str, root: str) -> str:
     L = LANGUAGES[lang]
     M = meta(lang, page)
@@ -1620,7 +1671,7 @@ def head(lang: str, page: str, root: str) -> str:
 <meta property="og:site_name" content="PINNeAPPle" />
 <meta name="twitter:card" content="summary_large_image" />
 <script type="application/ld+json">{{"@context":"https://schema.org","@type":"Organization","name":"PINNeAPPle","url":"{SITE}/","logo":"{SITE}/apple-touch-icon.png","description":"{M['desc']}","sameAs":["https://github.com/PINNeAPPle-Labs/PINNeAPPle","https://pypi.org/project/pinneapple/"]}}</script>
-<link rel="icon" href="{root}favicon.svg" type="image/svg+xml" />
+{structured_data(lang, page)}<link rel="icon" href="{root}favicon.svg" type="image/svg+xml" />
 <link rel="icon" href="{root}favicon-32.png" sizes="32x32" type="image/png" />
 <link rel="icon" href="{root}favicon-16.png" sizes="16x16" type="image/png" />
 <link rel="apple-touch-icon" href="{root}apple-touch-icon.png" />
@@ -2197,6 +2248,36 @@ PRODUCT = {
         caps_eyebrow="O que você vai poder fazer",
         caps_h="Seis trabalhos que hoje custam uma semana",
         caps_p="Cada um com um exemplo que já rodou na base aberta. É o que o produto vai colocar na frente de quem não é especialista em método numérico.",
+        jump_label="Seções desta página",
+        jump=[
+            ("produto", "O que é"),
+            ("fluxo", "Como funciona"),
+            ("capacidades", "O que dá para fazer"),
+            ("para-quem", "Para quem é"),
+            ("confianca", "Confiança"),
+            ("telas", "Telas e vídeos"),
+            ("estado", "Estado"),
+            ("pre-acesso", "Pré-acesso"),
+        ],
+        who_eyebrow="Para quem é",
+        who_h="O Studio serve para você, ou não serve",
+        who_p="A plataforma cobre uma classe de caso: física já catalogada, entrada conhecida e uma referência contra a qual conferir. Fora disso o caminho honesto é outro, e é melhor dizer isso aqui do que no meio do projeto.",
+        who_yes_title="É para você quando",
+        who_yes=[
+            "<b>Não tem especialista em método numérico na equipe</b> e a pergunta de engenharia continua chegando toda semana.",
+            "<b>Você precisa do número e da defesa dele</b>: o relatório sai com a verificação, o limite e a evidência, pronto para cliente, auditoria ou diretoria.",
+            "<b>Já existe um caso seu em OpenFOAM, CalculiX ou Abaqus</b> e você quer reaproveitar em vez de reescrever.",
+            "<b>Você quer responder “e se?” sem pagar o preço de uma simulação por pergunta</b>, com o erro do substituto declarado.",
+            "<b>O ativo já roda e você quer acompanhá-lo</b>: o gêmeo ao lado do dado real, com alarme e erro declarado.",
+        ],
+        who_no_title="Não é para você quando",
+        who_no=[
+            "<b>O caso pede física que a base ainda não cobre</b>: formulação nova, acoplamento novo ou malha dedicada são projeto, não catálogo.",
+            "<b>Você quer substituir um ensaio normativo</b>. O Studio não substitui ensaio, e nenhum relatório dele deve ser lido assim.",
+            "<b>Você quer liberdade total de setup do solver</b>: geometria, malha e modelo escolhidos à mão pedem um pacote CFD operado por especialista.",
+            "<b>O resultado cai fora da faixa validada</b>. Aí a plataforma recusa, e o estudo tem de passar por quem formula o modelo.",
+        ],
+        who_cta="Caiu na segunda lista? O caminho é a consultoria",
         trust_eyebrow="Por que dá para confiar",
         trust_h="O que a plataforma faz para não te enganar",
         trust=[
@@ -2290,6 +2371,36 @@ PRODUCT = {
         caps_eyebrow="What you will be able to do",
         caps_h="Six jobs that today cost a week",
         caps_p="Each with an example that has already run on the open base. This is what the product puts in front of someone who is not a numerical-method specialist.",
+        jump_label="Sections on this page",
+        jump=[
+            ("produto", "What it is"),
+            ("fluxo", "How it works"),
+            ("capacidades", "What you can do"),
+            ("para-quem", "Who it is for"),
+            ("confianca", "Trust"),
+            ("telas", "Screens and video"),
+            ("estado", "State"),
+            ("pre-acesso", "Early access"),
+        ],
+        who_eyebrow="Who it is for",
+        who_h="The Studio is for you, or it is not",
+        who_p="The platform covers one class of case: physics already catalogued, a known input, and a reference to check against. Outside that, the honest route is another one, and it is better to say so here than halfway through a project.",
+        who_yes_title="It is for you when",
+        who_yes=[
+            "<b>There is no numerical-method specialist on the team</b> and the engineering question keeps arriving every week.",
+            "<b>You need the number and its defence</b>: the report ships with the verification, the limit and the evidence, ready for a client, an audit or the board.",
+            "<b>You already have a case in OpenFOAM, CalculiX or Abaqus</b> and you want to reuse it instead of rewriting it.",
+            "<b>You want to answer “what if?” without paying for one simulation per question</b>, with the surrogate's error stated.",
+            "<b>The asset is already running and you want to watch it</b>: the twin beside the real data, with an alarm and a stated error.",
+        ],
+        who_no_title="It is not for you when",
+        who_no=[
+            "<b>The case needs physics the base does not cover yet</b>: a new formulation, a new coupling or a dedicated mesh is a project, not a catalogue.",
+            "<b>You want to replace a normative test</b>. The Studio does not replace testing, and no report of its should be read that way.",
+            "<b>You want full freedom over the solver setup</b>: geometry, mesh and model chosen by hand call for a CFD package run by a specialist.",
+            "<b>The result falls outside the validated range</b>. There the platform refuses, and the study has to go through whoever formulates the model.",
+        ],
+        who_cta="Landed on the second list? Then it is consulting",
         trust_eyebrow="Why it can be trusted",
         trust_h="What the platform does so it does not fool you",
         trust=[
@@ -2718,8 +2829,25 @@ for _key, _seg in SEGMENTS.items():
         for lang in LANGUAGES
     }
 
-# The Studio is its own page now; it keeps the product metadata.
-META["studio"] = META["produto"]
+# The Studio is its own page now, and it carries product metadata of its own: what it
+# does and when it opens belong in the title and the description, not in the product's.
+META["studio"] = {
+    "pt": dict(
+        title="PINNeAPPle Studio · da pergunta de engenharia ao relatório verificado",
+        desc=("Plataforma de engenharia em texto: você descreve o problema, ela diz se cobre, confere a "
+              "faixa de validade, roda e devolve o resultado com relatório e evidência. Lançamento em 2027."),
+        og="img/eng/studio-home.jpg",
+        type="website",
+    ),
+    "en": dict(
+        title="PINNeAPPle Studio · from the engineering question to a verified report",
+        desc=("An engineering platform in plain language: you describe the problem, it says whether it "
+              "covers it, checks the validity range, runs it and returns the result with a report and "
+              "evidence. Launching in 2027."),
+        og="img/eng/studio-home.jpg",
+        type="website",
+    ),
+}
 
 META["relatorios"] = {
     "pt": dict(
@@ -3043,7 +3171,7 @@ def page_home(lang: str) -> str:
 
 
 def produto_sections(lang: str, root: str) -> str:
-    """The product deep dive, rendered inside the home page."""
+    """The product deep dive: the body of the Studio page, under its own hero."""
     S = STRINGS[lang]
     C = PRODUCT[lang]
 
@@ -3062,6 +3190,8 @@ def produto_sections(lang: str, root: str) -> str:
         for kind, title, body, example in CAPS[lang]
     )
     trust = "".join(f"<li>{t}</li>" for t in C["trust"])
+    who_yes = "".join(f"<li>{t}</li>" for t in C["who_yes"])
+    who_no = "".join(f"<li>{t}</li>" for t in C["who_no"])
     inputs = "".join(f"<li>{t}</li>" for t in C["inputs"])
     outputs = "".join(f"<li>{t}</li>" for t in C["outputs"])
     shots = "".join(
@@ -3113,7 +3243,21 @@ def produto_sections(lang: str, root: str) -> str:
     </div>
   </section>
 
-  <section id="confianca">
+  <section id="para-quem">
+    <div class="wrap">
+      <div class="section-head split reveal">
+        <div><p class="eyebrow">{C['who_eyebrow']}</p><h2>{C['who_h']}</h2></div>
+        <p>{C['who_p']}</p>
+      </div>
+      <div class="io-grid reveal">
+        <div class="io-col"><h3>{C['who_yes_title']}</h3><ul class="checks">{who_yes}</ul></div>
+        <div class="io-col"><h3>{C['who_no_title']}</h3><ul class="checks no">{who_no}</ul></div>
+      </div>
+      <p class="section-cta reveal"><a class="btn btn-ghost" href="{root}#consultoria">{C['who_cta']} →</a></p>
+    </div>
+  </section>
+
+  <section id="confianca" class="alt">
     <div class="wrap split-block reveal">
       <div>
         <p class="eyebrow">{C['trust_eyebrow']}</p>
@@ -3128,7 +3272,7 @@ def produto_sections(lang: str, root: str) -> str:
     </div>
   </section>
 
-  <section id="entra-sai" class="alt">
+  <section id="entra-sai">
     <div class="wrap">
       <div class="section-head split reveal">
         <div><p class="eyebrow">{C['io_eyebrow']}</p><h2>{C['io_h']}</h2></div>
@@ -3141,7 +3285,7 @@ def produto_sections(lang: str, root: str) -> str:
     </div>
   </section>
 
-  <section id="telas">
+  <section id="telas" class="alt">
     <div class="wrap">
       <div class="section-head split reveal">
         <div><p class="eyebrow">{C['shots_eyebrow']}</p><h2>{C['shots_h']}</h2></div>
@@ -3165,7 +3309,7 @@ def produto_sections(lang: str, root: str) -> str:
     </div>
   </section>
 
-  <section id="estado" class="alt">
+  <section id="estado">
     <div class="wrap">
       <div class="section-head split reveal">
         <div><p class="eyebrow">{C['state_eyebrow']}</p><h2>{C['state_h']}</h2></div>
@@ -3390,6 +3534,7 @@ def page_studio(lang: str) -> str:
     chips = "".join(f'<span class="chip">{c}</span>' for c in C["chips"])
     primary = (f'<a class="btn btn-primary" href="{form}" target="_blank" rel="noopener">'
                f'{S["pre_btn"]} <span aria-hidden="true">↗</span></a>') if form else wa_button(lang)
+    jump = "".join(f'<a href="#{a}">{t}</a>' for a, t in C["jump"])
 
     parts = [head(lang, "studio", root), header(lang, "studio", root), '<main id="main">']
     parts.append(f"""
@@ -3415,6 +3560,9 @@ def page_studio(lang: str) -> str:
       </div>
     </div>
   </section>
+  <nav class="jump" aria-label="{C['jump_label']}">
+    <div class="wrap">{jump}</div>
+  </nav>
 """)
     parts.append(produto_sections(lang, root))
     parts.append(apresentacao_section(lang, root))
@@ -4315,7 +4463,9 @@ def write_sitemap() -> str:
                 f'    <xhtml:link rel="alternate" hreflang="{LANGUAGES[o]["code"]}" href="{SITE}/{url(o, page)}"/>'
                 for o in LANGUAGES
             )
-            priority = "1.0" if page == "home" else ("0.7" if page.startswith("post:") else "0.8")
+            priority = ("1.0" if page == "home"
+                        else "0.9" if page == "studio"      # the product sits just under the home
+                        else "0.7" if page.startswith("post:") else "0.8")
             entries.append(
                 f"  <url>\n    <loc>{SITE}/{url(lang, page)}</loc>\n{alternates}\n"
                 f"    <priority>{priority}</priority>\n  </url>"
