@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /programa/
 
 Sitemap: https://pinneapple-labs.github.io/sitemap.xml
