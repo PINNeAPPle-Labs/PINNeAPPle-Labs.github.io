@@ -1,0 +1,12 @@
+Copyright (c) PINNeAPPle Labs. All rights reserved.
+
+This repository is proprietary and confidential. No license, express or implied, is granted by its publication, by
+access to it, or by any part of it being readable: use, copying, modification, distribution or sublicensing requires a
+written agreement with the rights holder.
+
+The PINNeAPPle Core library is a separate work, licensed by its own authors under the Apache License 2.0. Nothing here
+changes, limits or extends the rights that license grants over the Core. Third-party components keep their own
+licenses, listed in the repository's notices or SBOM.
+
+Contributions: see CONTRIBUTING.md where it exists. Commercial terms are set by the rights holder and are subject to
+legal review before they are published.
